@@ -61,3 +61,13 @@ class Place(BaseModel, Base):
         latitude = 0.0
         longitude = 0.0
         amenity_ids = []
+
+        @property
+        def reviews(self):
+            """Returns Review instances with place_id equal to Place.id."""
+            from models import storage
+            from models.review import Review
+            return [
+                review for review in storage.all(Review).values()
+                if review.place_id == self.id
+            ]

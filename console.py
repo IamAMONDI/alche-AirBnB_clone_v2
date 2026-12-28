@@ -133,9 +133,9 @@ class HBNBCommand(cmd.Cmd):
             if (value.startswith('"') and value.endswith('"') and
                     len(value) >= 2):
                 val = value[1:-1]
-                if '"' in val.replace('\"', ''):
+                if '"' in val.replace('\\"', ''):
                     continue
-                val = val.replace('\"', '"').replace('_', ' ')
+                val = val.replace('\\"', '"').replace('_', ' ')
                 setattr(new_instance, key, val)
             elif "." in value:
                 try:
