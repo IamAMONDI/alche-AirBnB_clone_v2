@@ -1,25 +1,25 @@
 #!/usr/bin/python3
 """Unit tests for the console module and do_create parameters."""
+from io import StringIO
 import os
 import unittest
-from io import StringIO
 from unittest.mock import patch
 from console import HBNBCommand
 from models import storage
 
 
 class TestConsoleCreate(unittest.TestCase):
-    """Tests for the create command with parameters."""
+    """Tests for the console create, show, all, and destroy commands."""
 
     def setUp(self):
-        """Reset file storage before each test."""
+        """Reset file storage before each FileStorage test."""
         if os.getenv('HBNB_TYPE_STORAGE') != 'db':
             if os.path.exists("file.json"):
                 os.remove("file.json")
             storage._FileStorage__objects.clear()
 
     def tearDown(self):
-        """Clean up file.json and memory after each test."""
+        """Clean up file.json and memory after each FileStorage test."""
         if os.getenv('HBNB_TYPE_STORAGE') != 'db':
             if os.path.exists("file.json"):
                 os.remove("file.json")
@@ -41,7 +41,7 @@ class TestConsoleCreate(unittest.TestCase):
                      "FileStorage only")
     def test_create_string_underscores_and_quotes(self):
         """Test underscore replacement and escaped quotes in strings."""
-        cmd = 'create State name="My_\"little\"_house"'
+        cmd = 'create State name="My_\\"little\\"_house"'
         with patch('sys.stdout', new=StringIO()) as f:
             HBNBCommand().onecmd(cmd)
             state_id = f.getvalue().strip()
@@ -78,6 +78,31 @@ class TestConsoleCreate(unittest.TestCase):
             HBNBCommand().onecmd('create State')
             state_id = f.getvalue().strip()
         self.assertIn("State.{}".format(state_id), storage.all())
+
+    @unittest.skipIf(os.getenv('HBNB_TYPE_STORAGE') != 'db',
+                     "DBStorage only")
+    def test_db_create_all_show_destroy_state(self):
+        """Test create, all, show, and destroy State with DBStorage."""
+        cli = HBNBCommand()
+        with patch('sys.stdout', new=StringIO()) as f:
+            cli.onecmd('create State name="California"')
+            state_id = f.getvalue().strip()
+        key = "State.{}".format(state_id)
+        try:
+            with patch('sys.stdout', new=StringIO()) as f:
+                cli.onecmd('all State')
+                self.assertIn(state_id, f.getvalue())
+            with patch('sys.stdout', new=StringIO()) as f:
+                cli.onecmd('show State {}'.format(state_id))
+                self.assertIn(state_id, f.getvalue())
+            with patch('sys.stdout', new=StringIO()):
+                cli.onecmd('destroy State {}'.format(state_id))
+            self.assertNotIn(key, storage.all())
+        finally:
+            objs = storage.all()
+            if key in objs:
+                storage.delete(objs[key])
+                storage.save()
 
 
 if __name__ == "__main__":
